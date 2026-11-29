@@ -877,8 +877,10 @@
       .then(function (blob) {
         var name = 'furuyoni-result-' + g.id + '.png';
         var file = null;
+        var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+          (navigator.maxTouchPoints > 1 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
-        if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+        if (mobile && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
           return navigator.share({
             files: [file],
             title: g.name + ' · 후루요니 여신 성향 테스트',
