@@ -231,7 +231,7 @@
     // 4. 시너지
     var p4 = el('div', 'panel');
     p4.appendChild(panelTitle('4', '함께하면 찰떡인 여신'));
-    p4.appendChild(el('p', null, g.name + josa(g.name, '과', '와') + ' 서로의 빈틈을 잘 메우는 파트너입니다. 두 번째 여신을 고를 때 참고해 보세요.'));
+    p4.appendChild(el('p', null, g.name + josa(g.name, '과', '와') + ' 함께하면 서로의 빈틈을 잘 메워 줍니다. 두 번째 여신을 고를 때 참고해 보세요.'));
     var grid = el('div', 'synergy-grid');
     g.synergy.forEach(function (s) {
       var p = BY_ID[s.id];
