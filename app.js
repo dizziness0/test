@@ -374,7 +374,7 @@
       '500 20px "Noto Sans KR"', '400 25px "Noto Sans KR"'
     ];
     var p = Promise.all(faces.map(function (f) {
-      return document.fonts.load(f, '가나다라ABC123').catch(function () { /* noop */ });
+      return document.fonts.load(f, '가나다라ABC123ひみか銃刀傘簪').catch(function () { /* noop */ });
     }));
     return Promise.race([p, new Promise(function (r) { setTimeout(r, 3000); })]);
   }
