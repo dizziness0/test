@@ -393,7 +393,7 @@ a { color: var(--crimson-deep); }
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
   font-weight: 700;
   color: var(--crimson);
   margin-bottom: 12px;
@@ -503,8 +503,8 @@ a { color: var(--crimson-deep); }
 }
 .chart-canvas { width: 100%; max-width: 300px; aspect-ratio: 1; }
 .axis-list { display: grid; gap: 9px; }
-.axis-row { display: grid; grid-template-columns: 52px 1fr 38px; align-items: center; gap: 10px; font-size: 12.5px; }
-.axis-row .name { color: var(--ink-soft); font-weight: 600; }
+.axis-row { display: grid; grid-template-columns: 70px 1fr 38px; align-items: center; gap: 10px; font-size: 12.5px; }
+.axis-row .name { color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
 .axis-track { height: 7px; border-radius: 999px; background: rgba(42, 38, 34, 0.08); overflow: hidden; }
 .axis-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #e9b7c1, var(--crimson)); }
 .axis-row .val { text-align: right; color: var(--ink-faint); font-variant-numeric: tabular-nums; }

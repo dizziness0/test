@@ -169,7 +169,7 @@
     art.appendChild(img);
 
     var copy = el('div', 'hero-copy');
-    copy.appendChild(el('p', 'result-label', state.shared ? 'SHARED RESULT' : 'YOUR GODDESS'));
+    copy.appendChild(el('p', 'result-label', state.shared ? '공유한 결과' : '나와 닮은 여신'));
     copy.appendChild(el('h1', 'hero-name', g.name));
     copy.appendChild(el('p', 'hero-name-ja', g.nameJa + ' · ' + g.weaponJa));
     copy.appendChild(el('p', 'hero-tagline', '“' + g.tagline + '”'));
@@ -189,13 +189,13 @@
 
     // 1. 성향 분석
     var p1 = el('div', 'panel');
-    p1.appendChild(panelTitle('1', '성향 분석'));
+    p1.appendChild(panelTitle('1', '어떤 사람이냐면'));
     p1.appendChild(el('p', null, g.analysis));
     panels.appendChild(p1);
 
     // 2. 추천 플레이 스타일
     var p2 = el('div', 'panel');
-    p2.appendChild(panelTitle('2', '추천 플레이 스타일'));
+    p2.appendChild(panelTitle('2', '이렇게 맞붙는 스타일'));
     var ul = el('ul', 'play-list');
     g.play.forEach(function (t) { ul.appendChild(el('li', null, t)); });
     p2.appendChild(ul);
@@ -203,12 +203,12 @@
 
     // 3. 성향 그래프
     var p3 = el('div', 'panel');
-    p3.appendChild(panelTitle('3', state.shared ? '이 여신의 성향 프로필' : '당신의 결투 성향'));
+    p3.appendChild(panelTitle('3', state.shared ? '이 여신의 성격' : '나의 성격 그래프'));
     var cw = el('div', 'chart-wrap');
     var canvas = el('canvas', 'chart-canvas');
     canvas.width = 600; canvas.height = 600;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', '성향 축 그래프');
+    canvas.setAttribute('aria-label', '성격 그래프');
     cw.appendChild(canvas);
     var list = el('div', 'axis-list');
     var maxAxis = Math.max.apply(null, AXIS_KEYS.map(function (k) { return res.axes[k]; })) || 1;
@@ -230,8 +230,8 @@
 
     // 4. 시너지
     var p4 = el('div', 'panel');
-    p4.appendChild(panelTitle('4', '함께 쓰면 강한 여신'));
-    p4.appendChild(el('p', null, g.name + josa(g.name, '과', '와') + ' 실제로 시너지가 좋은 파트너입니다. 두 번째 여신을 고를 때 참고해 보세요.'));
+    p4.appendChild(panelTitle('4', '함께하면 찰떡인 여신'));
+    p4.appendChild(el('p', null, g.name + josa(g.name, '과', '와') + ' 서로의 빈틈을 잘 메우는 파트너입니다. 두 번째 여신을 고를 때 참고해 보세요.'));
     var grid = el('div', 'synergy-grid');
     g.synergy.forEach(function (s) {
       var p = BY_ID[s.id];
@@ -654,10 +654,10 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 
-    ctx.letterSpacing = '4px';
-    setFont(ctx, '700', 15, SANS);
+    ctx.letterSpacing = '2px';
+    setFont(ctx, '700', 17, SANS);
     ctx.fillStyle = hexToRgba(tint, 0.8);
-    ctx.fillText(state.shared ? 'SHARED RESULT' : 'YOUR GODDESS', tx, 238);
+    ctx.fillText(state.shared ? '공유한 결과' : '나와 닮은 여신', tx, 238);
     ctx.letterSpacing = '0px';
 
     fitSize(ctx, g.name, tw, 86, 52, '800', SERIF);
@@ -712,7 +712,7 @@
     ctx.restore();
 
     /* 성향 요약 */
-    sectionHead(ctx, '성향 한눈에', 664, tint);
+    sectionHead(ctx, '한눈에 보면', 664, tint);
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -723,7 +723,7 @@
     ctx.restore();
 
     /* 주요 성향 막대 */
-    sectionHead(ctx, '주요 성향', 826, tint);
+    sectionHead(ctx, '두드러지는 성향', 826, tint);
     var top = AXIS_KEYS.map(function (k) {
       return { key: k, val: res.axes[k] || 0 };
     }).sort(function (a, b) { return b.val - a.val; }).slice(0, 5);
@@ -758,7 +758,7 @@
     ctx.restore();
 
     /* 함께 쓰면 강한 여신 */
-    sectionHead(ctx, '함께 쓰면 강한 여신', 1086, tint);
+    sectionHead(ctx, '함께하면 찰떡인 여신', 1086, tint);
     var cardW = (CARD_W - 192 - 32) / 3, cardH = 96, cardY = 1104;
     ctx.save();
     partners.forEach(function (p, i) {
@@ -959,7 +959,7 @@
       '핵심 키워드: ' + g.keywords.join(', '),
       '“' + g.tagline + '”',
       '',
-      '시너지 파트너: ' + partners,
+      '함께하면 좋은 파트너: ' + partners,
       '',
       '결과 보기 → ' + shareUrl()
     ].join('\n');
