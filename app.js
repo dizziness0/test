@@ -231,7 +231,7 @@
     // 4. 시너지
     var p4 = el('div', 'panel');
     p4.appendChild(panelTitle('4', '함께 쓰면 강한 여신'));
-    p4.appendChild(el('p', null, g.name + josa(g.name, '와', '과') + ' 실제로 시너지가 좋은 파트너입니다. 두 번째 여신을 고를 때 참고해 보세요.'));
+    p4.appendChild(el('p', null, g.name + josa(g.name, '과', '와') + ' 실제로 시너지가 좋은 파트너입니다. 두 번째 여신을 고를 때 참고해 보세요.'));
     var grid = el('div', 'synergy-grid');
     g.synergy.forEach(function (s) {
       var p = BY_ID[s.id];
@@ -349,6 +349,559 @@
       var lp = pt(l, R + 24);
       ctx.fillText(AXIS_NAME[AXIS_KEYS[l]], lp[0], lp[1]);
     }
+  }
+
+  /* ── 공유 카드 이미지 (1080×1350 PNG, 외부 라이브러리 없이 canvas) ── */
+  var CARD_W = 1080, CARD_H = 1350;
+  var SERIF = '"Noto Serif KR", "Nanum Myeongjo", Batang, serif';
+  var SANS = '"Noto Sans KR", -apple-system, "Malgun Gothic", sans-serif';
+
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = src;
+    });
+  }
+
+  function fontsReady() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var faces = [
+      '800 84px "Noto Serif KR"', '700 33px "Noto Serif KR"',
+      '600 22px "Noto Serif KR"', '500 25px "Noto Serif KR"',
+      '700 22px "Noto Sans KR"', '700 19px "Noto Sans KR"',
+      '500 20px "Noto Sans KR"', '400 25px "Noto Sans KR"'
+    ];
+    var p = Promise.all(faces.map(function (f) {
+      return document.fonts.load(f, '가나다라ABC123').catch(function () { /* noop */ });
+    }));
+    return Promise.race([p, new Promise(function (r) { setTimeout(r, 3000); })]);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function setFont(ctx, weight, size, fam) { ctx.font = weight + ' ' + size + 'px ' + fam; }
+
+  // 폭에 맞게 글자 크기를 줄인다
+  function fitSize(ctx, str, maxW, size, min, weight, fam) {
+    var s = size;
+    setFont(ctx, weight, s, fam);
+    while (s > min && ctx.measureText(str).width > maxW) {
+      s -= 1;
+      setFont(ctx, weight, s, fam);
+    }
+    return s;
+  }
+
+  // 어절 단위로 줄바꿈(너무 긴 어절은 글자 단위로 끊는다)
+  function wrapText(ctx, str, maxW, maxLines) {
+    var words = String(str).replace(/\s+/g, ' ').trim().split(' ');
+    var lines = [], line = '', i, j, ch, cur;
+    function wide(t) { return ctx.measureText(t).width > maxW; }
+    for (i = 0; i < words.length; i++) {
+      var t = line ? line + ' ' + words[i] : words[i];
+      if (!wide(t)) { line = t; continue; }
+      if (line) { lines.push(line); line = ''; }
+      if (!wide(words[i])) { line = words[i]; continue; }
+      cur = '';
+      for (j = 0; j < words[i].length; j++) {
+        ch = words[i][j];
+        if (cur && wide(cur + ch)) { lines.push(cur); cur = ch; } else { cur += ch; }
+      }
+      line = cur;
+    }
+    if (line) lines.push(line);
+    if (maxLines && lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      var last = lines[maxLines - 1];
+      while (last.length && wide(last + '…')) last = last.slice(0, -1);
+      lines[maxLines - 1] = last.replace(/[\s,·]+$/, '') + '…';
+    }
+    return lines;
+  }
+
+  // 카드마다 같은 배치가 나오도록 id로 시드를 고정
+  function seededRandom(seedStr) {
+    var seed = 0, i;
+    for (i = 0; i < String(seedStr).length; i++) seed = (seed * 31 + String(seedStr).charCodeAt(i)) % 2147483647;
+    if (seed <= 0) seed += 2147483646;
+    return function () {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+  }
+
+  function drawPetal(ctx, x, y, size, rot, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    var gd = ctx.createLinearGradient(0, -size / 2, 0, size / 2);
+    gd.addColorStop(0, '#fbd3dc');
+    gd.addColorStop(1, '#eb9fb0');
+    ctx.fillStyle = gd;
+    ctx.beginPath();
+    ctx.moveTo(0, -size / 2);
+    ctx.bezierCurveTo(size * 0.62, -size * 0.28, size * 0.44, size * 0.34, 0, size / 2);
+    ctx.bezierCurveTo(-size * 0.44, size * 0.34, -size * 0.62, -size * 0.28, 0, -size / 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 이미지를 상자 안에 꽉 채워(cover) 그린다 — 얼굴이 위쪽에 오도록 상단 정렬
+  function drawImageCover(ctx, img, x, y, w, h, topBias) {
+    if (!img || !img.width) return;
+    var scale = Math.max(w / img.width, h / img.height);
+    var dw = img.width * scale, dh = img.height * scale;
+    var dx = x + (w - dw) / 2;
+    var dy = y - (dh - h) * (topBias == null ? 0.1 : topBias);
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  // 이미지를 비율 유지로 상자 하단에 맞춰 그린다
+  function drawImageContainBottom(ctx, img, bx, by, bw, bh) {
+    if (!img || !img.width) return;
+    var scale = Math.min(bw / img.width, bh / img.height);
+    var dw = img.width * scale, dh = img.height * scale;
+    ctx.drawImage(img, bx + (bw - dw) / 2, by + bh - dh, dw, dh);
+  }
+
+  function sectionHead(ctx, label, y, tint) {
+    var x = 96;
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y - 6); ctx.lineTo(x + 11, y); ctx.lineTo(x + 5, y + 6); ctx.lineTo(x - 1, y);
+    ctx.closePath();
+    ctx.fillStyle = tint;
+    ctx.fill();
+    setFont(ctx, '700', 17, SANS);
+    ctx.letterSpacing = '3px';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(58,50,44,0.72)';
+    ctx.fillText(label, x + 24, y + 1);
+    var tw = ctx.measureText(label).width;
+    ctx.letterSpacing = '0px';
+    ctx.beginPath();
+    ctx.moveTo(x + 40 + tw, y);
+    ctx.lineTo(CARD_W - 96, y);
+    ctx.strokeStyle = 'rgba(42,38,34,0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function shortSummary(g, max) {
+    var parts = String(g.analysis || '').split('. ');
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      var s = parts[i].trim();
+      if (!s) continue;
+      var cand = out ? out + ' ' + s + '.' : s + '.';
+      if (out && cand.length > max) break;
+      out = cand;
+      if (out.length >= max * 0.72) break;
+    }
+    return out;
+  }
+
+  function paintCard(ctx, g, res, heroImg, thumbImgs, partners) {
+    var W = CARD_W, H = CARD_H;
+    var ink = '#2a2622', inkSoft = '#4a433c', faint = 'rgba(70,62,54,0.6)';
+    var tint = g.color || '#b23a48';
+    var rand = seededRandom(g.id);
+
+    ctx.clearRect(0, 0, W, H);
+
+    /* 배경 — 벚꽃빛 화지 */
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#fffaf5');
+    bg.addColorStop(0.46, '#fdf1ea');
+    bg.addColorStop(1, '#f7e5e9');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    function glow(cx, cy, r, color) {
+      var rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      rg.addColorStop(0, color);
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+    }
+    glow(W * 0.14, H * 0.01, 580, 'rgba(247,197,209,0.55)');
+    glow(W * 0.95, H * 0.13, 520, 'rgba(224,231,244,0.55)');
+    glow(W * 0.5, H * 1.05, 680, 'rgba(246,212,221,0.62)');
+
+    /* 화지 결 */
+    ctx.save();
+    ctx.globalAlpha = 0.035;
+    ctx.strokeStyle = '#7a5a42';
+    ctx.lineWidth = 1;
+    for (var lx = 0; lx < W; lx += 6) { ctx.beginPath(); ctx.moveTo(lx + 0.5, 0); ctx.lineTo(lx + 0.5, H); ctx.stroke(); }
+    for (var ly = 0; ly < H; ly += 5) { ctx.beginPath(); ctx.moveTo(0, ly + 0.5); ctx.lineTo(W, ly + 0.5); ctx.stroke(); }
+    ctx.restore();
+
+    /* 흩날리는 꽃잎 */
+    for (var p = 0; p < 22; p++) {
+      var px = rand() * W, py = rand() * H;
+      var ps = 24 + rand() * 42;
+      drawPetal(ctx, px, py, ps, rand() * Math.PI * 2, 0.1 + rand() * 0.14);
+    }
+
+    /* 프레임 */
+    ctx.save();
+    roundRectPath(ctx, 34, 34, W - 68, H - 68, 30);
+    ctx.strokeStyle = hexToRgba(tint, 0.22);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    roundRectPath(ctx, 50, 50, W - 100, H - 100, 22);
+    ctx.strokeStyle = 'rgba(184,144,47,0.4)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // 모서리 장식
+    [[50, 50, 1, 1], [W - 50, 50, -1, 1], [50, H - 50, 1, -1], [W - 50, H - 50, -1, -1]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.moveTo(c[0] + 26 * c[2], c[1]);
+      ctx.lineTo(c[0], c[1]);
+      ctx.lineTo(c[0], c[1] + 26 * c[3]);
+      ctx.strokeStyle = hexToRgba(tint, 0.45);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    /* 헤더 */
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.letterSpacing = '5px';
+    setFont(ctx, '700', 17, SANS);
+    ctx.fillStyle = 'rgba(178,58,72,0.58)';
+    ctx.fillText('FURUYONI GODDESS TEST', W / 2, 110);
+    ctx.letterSpacing = '0px';
+
+    var title = '벚꽃 내리는 시대에 결투를 · 여신 성향 테스트';
+    fitSize(ctx, title, W - 200, 33, 24, '700', SERIF);
+    ctx.fillStyle = ink;
+    ctx.fillText(title, W / 2, 160);
+
+    // 장식선
+    ctx.strokeStyle = 'rgba(184,144,47,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 74, 186); ctx.lineTo(W / 2 - 16, 186); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W / 2 + 16, 186); ctx.lineTo(W / 2 + 74, 186); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 180); ctx.lineTo(W / 2 + 6, 186); ctx.lineTo(W / 2, 192); ctx.lineTo(W / 2 - 6, 186);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(184,144,47,0.85)';
+    ctx.fill();
+    ctx.restore();
+
+    /* 히어로 */
+    var bx = 96, by = 204, bw = 340, bh = 410;
+    ctx.save();
+    ctx.shadowColor = 'rgba(90,40,50,0.16)';
+    ctx.shadowBlur = 34;
+    ctx.shadowOffsetY = 14;
+    ctx.fillStyle = '#fffdfb';
+    roundRectPath(ctx, bx, by, bw, bh, 26);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    roundRectPath(ctx, bx, by, bw, bh, 26);
+    ctx.clip();
+    var hg = ctx.createLinearGradient(bx, by, bx, by + bh);
+    hg.addColorStop(0, 'rgba(255,255,255,0.96)');
+    hg.addColorStop(1, hexToRgba(tint, 0.12));
+    ctx.fillStyle = hg;
+    ctx.fillRect(bx, by, bw, bh);
+    var rg2 = ctx.createRadialGradient(bx + bw / 2, by + bh * 0.4, 12, bx + bw / 2, by + bh * 0.4, bw * 0.8);
+    rg2.addColorStop(0, hexToRgba(tint, 0.24));
+    rg2.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg2;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.shadowColor = 'rgba(70,40,40,0.22)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+    drawImageContainBottom(ctx, heroImg, bx + 12, by + 16, bw - 24, bh - 20);
+    ctx.restore();
+
+    ctx.save();
+    roundRectPath(ctx, bx + 1, by + 1, bw - 2, bh - 2, 25);
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    roundRectPath(ctx, bx + 8, by + 8, bw - 16, bh - 16, 20);
+    ctx.strokeStyle = hexToRgba(tint, 0.16);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    /* 이름 · 무기 · 키워드 */
+    var tx = 488, tw = CARD_W - 96 - tx; // 496
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    ctx.letterSpacing = '4px';
+    setFont(ctx, '700', 15, SANS);
+    ctx.fillStyle = hexToRgba(tint, 0.8);
+    ctx.fillText(state.shared ? 'SHARED RESULT' : 'YOUR GODDESS', tx, 238);
+    ctx.letterSpacing = '0px';
+
+    fitSize(ctx, g.name, tw, 86, 52, '800', SERIF);
+    ctx.fillStyle = ink;
+    ctx.fillText(g.name, tx, 322);
+
+    setFont(ctx, '500', 21, SANS);
+    ctx.fillStyle = faint;
+    ctx.fillText(g.nameJa + ' · ' + g.weaponJa, tx, 360);
+
+    // 상징 무기 알약
+    var pill = '상징 무기 · ' + g.weapon;
+    setFont(ctx, '600', 19, SANS);
+    var pw = ctx.measureText(pill).width + 34;
+    roundRectPath(ctx, tx, 384, pw, 42, 21);
+    ctx.fillStyle = hexToRgba(tint, 0.1);
+    ctx.fill();
+    ctx.strokeStyle = hexToRgba(tint, 0.3);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = hexToRgba(tint, 0.95);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pill, tx + 17, 406);
+    ctx.textBaseline = 'alphabetic';
+
+    // 키워드 칩
+    var cx0 = tx, cy0 = 446, chipH = 40, gap = 9;
+    setFont(ctx, '500', 18, SANS);
+    g.keywords.forEach(function (k) {
+      var label = '#' + k;
+      var cw = ctx.measureText(label).width + 28;
+      if (cx0 + cw > CARD_W - 96 && cx0 > tx) { cx0 = tx; cy0 += chipH + gap; }
+      roundRectPath(ctx, cx0, cy0, cw, chipH, 20);
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(42,38,34,0.1)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = inkSoft;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx0 + 14, cy0 + chipH / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+      cx0 += cw + gap;
+    });
+
+    // 한 줄 문구
+    var qy = Math.max(cy0 + chipH + 34, 512);
+    setFont(ctx, '500', 24, SERIF);
+    ctx.fillStyle = 'rgba(58,50,44,0.9)';
+    var qLines = wrapText(ctx, '“' + g.tagline + '”', tw, 2);
+    qLines.forEach(function (ln, i) { ctx.fillText(ln, tx, qy + i * 34); });
+    ctx.restore();
+
+    /* 성향 요약 */
+    sectionHead(ctx, '성향 한눈에', 664, tint);
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    setFont(ctx, '400', 24, SANS);
+    ctx.fillStyle = inkSoft;
+    var sum = wrapText(ctx, shortSummary(g, 112), CARD_W - 192, 3);
+    sum.forEach(function (ln, i) { ctx.fillText(ln, 96, 706 + i * 37); });
+    ctx.restore();
+
+    /* 주요 성향 막대 */
+    sectionHead(ctx, '주요 성향', 826, tint);
+    var top = AXIS_KEYS.map(function (k) {
+      return { key: k, val: res.axes[k] || 0 };
+    }).sort(function (a, b) { return b.val - a.val; }).slice(0, 5);
+    var mx = Math.max.apply(null, top.map(function (t) { return t.val; })) || 1;
+    ctx.save();
+    top.forEach(function (t, i) {
+      var y = 866 + i * 40;
+      var pct = Math.round((t.val / mx) * 100);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      setFont(ctx, '600', 19, SANS);
+      ctx.fillStyle = inkSoft;
+      ctx.fillText(AXIS_NAME[t.key], 96, y + 1);
+
+      roundRectPath(ctx, 200, y - 6, 640, 13, 7);
+      ctx.fillStyle = 'rgba(42,38,34,0.075)';
+      ctx.fill();
+
+      var fillW = Math.max(24, (pct / 100) * 640);
+      var fg = ctx.createLinearGradient(200, 0, 200 + fillW, 0);
+      fg.addColorStop(0, hexToRgba(tint, 0.45));
+      fg.addColorStop(1, tint);
+      roundRectPath(ctx, 200, y - 6, fillW, 13, 7);
+      ctx.fillStyle = fg;
+      ctx.fill();
+
+      ctx.textAlign = 'right';
+      setFont(ctx, '700', 18, SANS);
+      ctx.fillStyle = faint;
+      ctx.fillText(String(pct), CARD_W - 96, y + 1);
+    });
+    ctx.restore();
+
+    /* 함께 쓰면 강한 여신 */
+    sectionHead(ctx, '함께 쓰면 강한 여신', 1086, tint);
+    var cardW = (CARD_W - 192 - 32) / 3, cardH = 96, cardY = 1104;
+    ctx.save();
+    partners.forEach(function (p, i) {
+      var x = 96 + i * (cardW + 16);
+      ctx.save();
+      roundRectPath(ctx, x, cardY, cardW, cardH, 18);
+      ctx.fillStyle = 'rgba(255,255,255,0.66)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(42,38,34,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      var ccx = x + 50, ccy = cardY + cardH / 2, cr = 31;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ccx, ccy, cr, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = '#f6ecef';
+      ctx.fillRect(ccx - cr, ccy - cr, cr * 2, cr * 2);
+      drawImageCover(ctx, thumbImgs[i], ccx - cr, ccy - cr, cr * 2, cr * 2, 0.04);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(ccx, ccy, cr, 0, Math.PI * 2);
+      ctx.strokeStyle = hexToRgba(p.color || '#b23a48', 0.35);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      fitSize(ctx, p.name, cardW - 110, 22, 15, '700', SERIF);
+      ctx.fillStyle = ink;
+      ctx.fillText(p.name, x + 92, cardY + 46);
+      setFont(ctx, '500', 15, SANS);
+      ctx.fillStyle = faint;
+      ctx.fillText(p.weapon, x + 92, cardY + 72);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    /* 푸터 */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(96, 1228);
+    ctx.lineTo(CARD_W - 96, 1228);
+    ctx.strokeStyle = 'rgba(42,38,34,0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.letterSpacing = '1px';
+    setFont(ctx, '700', 21, SANS);
+    ctx.fillStyle = 'rgba(48,42,38,0.7)';
+    ctx.fillText('dizziness0.github.io/test', W / 2, 1262);
+    ctx.letterSpacing = '0px';
+    setFont(ctx, '400', 15, SANS);
+    ctx.fillStyle = 'rgba(70,62,54,0.48)';
+    ctx.fillText('여신 이미지 © BakaFire Party · 팬이 만든 비공식 성향 테스트', W / 2, 1290);
+    ctx.restore();
+  }
+
+  function buildShareCard(g, res) {
+    var partners = (g.synergy || []).map(function (s) { return BY_ID[s.id]; }).filter(Boolean).slice(0, 3);
+    var srcs = [g.img].concat(partners.map(function (p) { return p.img; }));
+    return fontsReady()
+      .then(function () {
+        return Promise.all(srcs.map(loadImage));
+      })
+      .then(function (imgs) {
+        var canvas = document.createElement('canvas');
+        canvas.width = CARD_W;
+        canvas.height = CARD_H;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas unavailable');
+        paintCard(ctx, g, res, imgs[0], imgs.slice(1), partners);
+        return canvas;
+      });
+  }
+
+  function canvasToBlob(canvas) {
+    return new Promise(function (resolve, reject) {
+      if (canvas.toBlob) {
+        canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('toBlob failed')); }, 'image/png');
+      } else {
+        try {
+          var data = canvas.toDataURL('image/png').split(',')[1];
+          var bin = atob(data), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          resolve(new Blob([arr], { type: 'image/png' }));
+        } catch (e) { reject(e); }
+      }
+    });
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); document.body.removeChild(a); }, 4000);
+  }
+
+  var cardBusy = false;
+  function saveShareImage() {
+    var g = state.renderedGoddess, res = state.renderedResult;
+    if (!g || !res || cardBusy) return;
+    var btn = $('#btn-share-image');
+    cardBusy = true;
+    if (btn) btn.disabled = true;
+    toast('공유 카드를 만드는 중이에요…');
+
+    buildShareCard(g, res)
+      .then(canvasToBlob)
+      .then(function (blob) {
+        var name = 'furuyoni-result-' + g.id + '.png';
+        var file = null;
+        try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
+        if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+          return navigator.share({
+            files: [file],
+            title: g.name + ' · 후루요니 여신 성향 테스트',
+            text: g.name + ' — ' + g.tagline
+          }).then(function () {
+            toast('공유 카드를 보냈어요.');
+          }).catch(function (err) {
+            if (err && err.name === 'AbortError') { toast('공유를 취소했어요.'); return; }
+            downloadBlob(blob, name);
+            toast('공유 이미지를 저장했어요. (1080×1350 PNG)');
+          });
+        }
+        downloadBlob(blob, name);
+        toast('공유 이미지를 저장했어요. (1080×1350 PNG)');
+        return null;
+      })
+      .catch(function () {
+        toast('공유 이미지를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      })
+      .then(function () {
+        cardBusy = false;
+        if (btn) btn.disabled = false;
+      });
   }
 
   /* ── 복사 / 공유 ── */
@@ -480,6 +1033,7 @@
     $('#btn-back').addEventListener('click', function () {
       if (state.current > 0) { state.current -= 1; renderQuestion(); }
     });
+    $('#btn-share-image').addEventListener('click', saveShareImage);
     $('#btn-copy-link').addEventListener('click', function () {
       copyText(shareUrl()).then(function () { toast('결과 링크를 복사했어요. 붙여넣기 해 보세요.'); },
         function () { toast('복사가 막혔어요. 주소창의 링크를 복사해 주세요.'); });

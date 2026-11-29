@@ -161,6 +161,15 @@ a { color: var(--crimson-deep); }
   color: var(--crimson-deep);
 }
 .btn-outline:hover { background: #fff; }
+.btn-share {
+  background: linear-gradient(180deg, #fdf6e9 0%, #f7e6d5 100%);
+  border-color: rgba(184, 144, 47, 0.45);
+  color: #7d5312;
+  box-shadow: 0 10px 24px -16px rgba(140, 100, 30, 0.9);
+}
+.btn-share::before { content: "✿"; margin-right: 7px; font-size: 0.92em; }
+.btn-share:hover { background: #fffaf1; border-color: rgba(184, 144, 47, 0.7); transform: translateY(-1px); }
+.btn-share[disabled] { opacity: 0.6; cursor: progress; transform: none; }
 .btn-ghost { background: transparent; color: var(--ink-soft); border-color: var(--line); }
 .btn-ghost:hover { background: rgba(255, 255, 255, 0.55); }
 
