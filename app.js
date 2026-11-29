@@ -544,11 +544,11 @@
 
     /* 화지 결 */
     ctx.save();
-    ctx.globalAlpha = 0.035;
+    ctx.globalAlpha = 0.03;
     ctx.strokeStyle = '#7a5a42';
     ctx.lineWidth = 1;
-    for (var lx = 0; lx < W; lx += 6) { ctx.beginPath(); ctx.moveTo(lx + 0.5, 0); ctx.lineTo(lx + 0.5, H); ctx.stroke(); }
-    for (var ly = 0; ly < H; ly += 5) { ctx.beginPath(); ctx.moveTo(0, ly + 0.5); ctx.lineTo(W, ly + 0.5); ctx.stroke(); }
+    for (var lx = 0; lx < W; lx += 7) { ctx.beginPath(); ctx.moveTo(lx + 0.5, 0); ctx.lineTo(lx + 0.5, H); ctx.stroke(); }
+    for (var ly = 0; ly < H; ly += 6) { ctx.beginPath(); ctx.moveTo(0, ly + 0.5); ctx.lineTo(W, ly + 0.5); ctx.stroke(); }
     ctx.restore();
 
     /* 흩날리는 꽃잎 */
@@ -752,7 +752,7 @@
 
       ctx.textAlign = 'right';
       setFont(ctx, '700', 18, SANS);
-      ctx.fillStyle = faint;
+      ctx.fillStyle = 'rgba(70,62,54,0.72)';
       ctx.fillText(String(pct), CARD_W - 96, y + 1);
     });
     ctx.restore();
@@ -801,8 +801,8 @@
     /* 푸터 */
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(96, 1228);
-    ctx.lineTo(CARD_W - 96, 1228);
+    ctx.moveTo(96, 1222);
+    ctx.lineTo(CARD_W - 96, 1222);
     ctx.strokeStyle = 'rgba(42,38,34,0.12)';
     ctx.lineWidth = 1;
     ctx.stroke();
@@ -811,11 +811,11 @@
     ctx.letterSpacing = '1px';
     setFont(ctx, '700', 21, SANS);
     ctx.fillStyle = 'rgba(48,42,38,0.7)';
-    ctx.fillText('dizziness0.github.io/test', W / 2, 1262);
+    ctx.fillText('dizziness0.github.io/test', W / 2, 1254);
     ctx.letterSpacing = '0px';
     setFont(ctx, '400', 15, SANS);
     ctx.fillStyle = 'rgba(70,62,54,0.48)';
-    ctx.fillText('여신 이미지 © BakaFire Party · 팬이 만든 비공식 성향 테스트', W / 2, 1290);
+    ctx.fillText('여신 이미지 © BakaFire Party · 팬이 만든 비공식 성향 테스트', W / 2, 1280);
     ctx.restore();
   }
 
