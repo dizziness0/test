@@ -486,7 +486,7 @@
     ctx.fillStyle = tint;
     ctx.fill();
     setFont(ctx, '700', 17, SANS);
-    ctx.letterSpacing = '3px';
+    ctx.letterSpacing = '1px';
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(58,50,44,0.72)';
     ctx.fillText(label, x + 24, y + 1);
